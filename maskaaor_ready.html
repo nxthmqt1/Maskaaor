@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2937">
+<title>มาศกะอ้อ — ระบบจัดการร้านเช่าชุดไทย (Cloud Ready)</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#111827;--muted:#6b7280;--line:#e5e7eb;--bg:#f3f4f6;
+  --brand:#92400e;--brand-soft:#fef3c7;--red:#b91c1c;--green:#15803d;--blue:#1d4ed8;
+  --sidebar:#1f2937;--sidebar-w:230px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{margin:0;height:100%;font-family:"Sarabun","Noto Sans Thai",Tahoma,Arial,sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit}
+.app{display:flex;height:100%;overflow:hidden}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--sidebar);color:#e5e7eb;display:flex;flex-direction:column;overflow-y:auto;z-index:40;padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
+.sidebar .logo{padding:14px 16px;font-weight:800;font-size:15px;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}
+.sidebar .logo small{display:block;font-weight:400;font-size:10px;opacity:.7;margin-top:2px}
+.sidebar nav{flex:1;padding:8px 6px}
+.sidebar a{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:7px;color:#cbd5e1;text-decoration:none;font-weight:600;font-size:13.5px;margin-bottom:2px;cursor:pointer;min-height:44px}
+.sidebar a:hover{background:rgba(255,255,255,.08);color:#fff}
+.sidebar a.active{background:var(--brand);color:#fff}
+.sidebar .user{padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.sidebar .user button{background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:5px;padding:5px 10px;font-size:11px;cursor:pointer;min-height:32px}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:35}
+.sidebar-overlay.open{display:block}
+.hamburger{display:none;border:1px solid var(--line);background:#fff;border-radius:7px;padding:0;font-size:18px;cursor:pointer;width:40px;height:40px;align-items:center;justify-content:center;flex-shrink:0;color:var(--ink)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.topbar{min-height:52px;flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 14px;overflow-x:auto;padding-top:var(--safe-top);scrollbar-width:none}
+.topbar::-webkit-scrollbar{display:none}
+.topbar .title{font-weight:800;font-size:15px;white-space:nowrap}
+.topbar .spacer{flex:1;min-width:4px}
+.topbar button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap;min-height:38px}
+.topbar button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.topbar button.danger{color:var(--red);border-color:#fecaca}
+.content{flex:1;overflow-y:auto;padding:14px;padding-bottom:30px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font-size:14px;color:var(--brand)}
+.grid{display:grid;gap:10px}
+.grid.c2{grid-template-columns:1fr 1fr}
+.grid.c3{grid-template-columns:repeat(3,1fr)}
+.grid.c4{grid-template-columns:repeat(4,1fr)}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat .num{font-size:22px;font-weight:800;color:var(--brand)}
+.stat .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+.field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#fff;font-size:14px;color:var(--ink);min-height:42px;width:100%;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(146,64,14,.12)}
+.field.wide{grid-column:1/-1}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;min-height:40px}
+.btn:hover{background:#f9fafb}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#7c2d12}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{padding:6px 10px;font-size:12px;min-height:34px}
+.btn.block{width:100%}
+.table-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+th{background:#f9fafb;font-weight:800;font-size:11.5px;color:var(--muted);white-space:nowrap}
+tr:hover td{background:#fafafa}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}
+.badge.free{background:#dcfce7;color:#166534}
+.badge.rented{background:#fee2e2;color:#991b1b}
+.badge.reserved{background:#fef3c7;color:#92400e}
+.badge.clean{background:#e0f2fe;color:#075985}
+.badge.repair{background:#f3e8ff;color:#6b21a8}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:14px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;max-width:620px;width:100%;max-height:90vh;overflow-y:auto;padding:16px;position:relative;padding-top:calc(16px + var(--safe-top));padding-bottom:calc(16px + var(--safe-bot))}
+.modal h3{margin:0 0 12px;font-size:15px;color:var(--brand);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.modal .x{border:none;background:transparent;font-size:22px;cursor:pointer;color:#9ca3af;padding:4px 8px;min-width:36px;min-height:36px}
+.toast{position:fixed;bottom:calc(18px + var(--safe-bot));left:50%;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;max-width:90vw;text-overflow:ellipsis;overflow:hidden}
+.toast.show{opacity:1}
+#bootLoader{position:fixed;inset:0;background:#1f2937;display:flex;align-items:center;justify-content:center;z-index:300;color:#fff;font-size:14px;text-align:center;padding:20px}
+#bootLoader .spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,.2);border-top-color:#fef3c7;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loginScreen{position:fixed;inset:0;background:#1f2937;display:none;align-items:center;justify-content:center;z-index:200;padding:16px}
+.login-card{background:#fff;border-radius:14px;padding:24px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.login-card h1{font-size:18px;margin:0 0 4px;color:var(--brand);text-align:center}
+.login-card p{font-size:12px;color:var(--muted);text-align:center;margin:0 0 16px}
+#loginMsg{display:none;margin-top:10px;padding:8px;border-radius:6px;background:#fee2e2;color:#991b1b;font-size:12px;text-align:center}
+#loginMsg.ok{background:#dcfce7;color:#166534}
+.cloud-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9ca3af;margin-right:4px;vertical-align:middle}
+.cloud-dot.on{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+.cloud-dot.off{background:#ef4444}
+@media print{
+  .sidebar,.topbar,.no-print,.sidebar-overlay,.hamburger{display:none!important}
+  .app{display:block!important}.main{overflow:visible!important}
+  .content{padding:0!important;overflow:visible!important}
+  body{background:#fff!important}.panel{box-shadow:none!important;border:none!important}
+}
+#billPrint{display:none}
+@media print{
+  body.printing-bill #billPrint{display:block!important}
+  body.printing-bill .app{display:none!important}
+  body.printing-bill .modal-bg{display:none!important}
+}
+@media(max-width:900px){.grid.c3,.grid.c4{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:270px;max-width:80vw;transform:translateX(-100%);transition:transform .25s ease;box-shadow:2px 0 16px rgba(0,0,0,.25)}
+  .sidebar.open{transform:translateX(0)}
+  .hamburger{display:inline-flex}
+  .topbar{padding:0 8px;gap:6px}.topbar .title{font-size:14px}
+  .topbar button{padding:6px 9px;font-size:12px;min-height:38px}
+  .content{padding:10px;padding-bottom:calc(24px + var(--safe-bot))}
+  .panel{padding:12px;border-radius:8px;margin-bottom:10px}
+  .grid.c2,.grid.c3,.grid.c4{grid-template-columns:1fr}
+  .stat{padding:11px 12px}.stat .num{font-size:19px}
+  .modal{max-width:100%;border-radius:0;max-height:100vh;height:100vh;padding:14px;padding-top:calc(14px + var(--safe-top));padding-bottom:calc(14px + var(--safe-bot))}
+  .modal-bg{padding:0}table{font-size:12px;min-width:480px}
+}
+@media(max-width:480px){
+  html,body{font-size:13.5px}
+  .topbar{min-height:50px}.topbar button{padding:5px 8px;font-size:11.5px;min-height:36px}
+  .topbar .title{font-size:13px}.content{padding:8px}
+  .btn{padding:7px 11px;font-size:12.5px;min-height:38px}
+  .btn.sm{padding:5px 8px;font-size:11.5px;min-height:32px}
+  .stat{padding:10px}.stat .num{font-size:17px}
+  .panel{padding:10px}.panel h3{font-size:13px}
+  .field input,.field select,.field textarea{font-size:15px;padding:9px 10px;min-height:44px}
+  .grid{gap:8px}table{font-size:11.5px;min-width:420px}
+  th,td{padding:7px 5px}.sidebar{width:240px}
+  .bb-item-row,.bb-acc-row{flex-wrap:wrap;gap:5px!important}
+  .bb-item-row .bb-i-name{flex:1 1 100%!important}
+  .bb-item-row .bb-i-size{flex:1 1 28%!important;min-width:0}
+  .bb-item-row .bb-i-price{flex:1 1 34%!important;min-width:0}
+  .bb-item-row .bb-i-qty{flex:1 1 20%!important;min-width:0}
+  .bb-acc-row .bb-a-name{flex:1 1 100%!important}
+  .bb-acc-row .bb-a-price{flex:1 1 60%!important;min-width:0}
+  .bb-item-row>button,.bb-acc-row>button{flex:0 0 100%;width:100%;margin-top:2px}
+}
+@media(max-height:480px) and (max-width:900px){.sidebar{width:220px}.modal{max-height:100vh;height:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="bootLoader"><div><div class="spinner"></div><div>กำลังเปิดฐานข้อมูล…</div></div></div>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>🧾 มาศกะอ้อ</h1>
+    <p>ระบบจัดการร้านเช่าชุดไทย</p>
+    <div class="field"><span>ชื่อผู้ใช้</span>
+      <input id="loginUser" value="admin" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="field" style="margin-top:8px"><span>รหัสผ่าน</span>
+      <input id="loginPass" type="password" value="1234" autocomplete="current-password">
+    </div>
+    <button class="btn primary block" style="margin-top:14px" id="loginBtn" onclick="doLogin()">เข้าสู่ระบบ</button>
+    <div id="loginMsg"></div>
+    <p style="font-size:10.5px;margin-top:10px;text-align:center;color:#9ca3af">Demo: admin / 1234</p>
+    <p style="font-size:10.5px;margin-top:6px;text-align:center">
+      <a href="javascript:void(0)" onclick="openCloudSetupFromLogin()" style="color:#92400e;text-decoration:underline">ตั้งค่าฐานข้อมูลคลาวด์ฟรี</a>
+      &nbsp;·&nbsp;
+      <a href="javascript:void(0)" onclick="resetLocalData()" style="color:#92400e;text-decoration:underline">ล้างข้อมูล</a>
+    </p>
+  </div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <aside class="sidebar no-print" id="sidebar">
+    <div class="logo">🧾 มาศกะอ้อ<small>ระบบร้านเช่าชุด</small></div>
+    <nav id="sidebarNav">
+      <a data-page="dashboard" class="active">📊 แดชบอร์ด</a>
+      <a data-page="costumes">👗 สต็อกชุด</a>
+      <a data-page="accessories">💎 เครื่องประดับ</a>
+      <a data-page="customers">👥 ลูกค้า</a>
+      <a data-page="bookings">📋 การจอง / เช่า</a>
+      <a data-page="returns">↩️ รับคืน</a>
+      <a data-page="payments">💰 ชำระเงิน</a>
+      <a data-page="reports">📈 รายงาน</a>
+      <a data-page="settings">⚙️ ตั้งค่า</a>
+    </nav>
+    <div class="user">
+      <span id="userLabel">admin</span>
+      <button onclick="doLogout()">ออก</button>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar no-print">
+      <button class="hamburger" onclick="toggleSidebar()" aria-label="เปิดเมนู">☰</button>
+      <div class="title" id="pageTitle">แดชบอร์ด</div>
+      <span class="spacer"></span>
+      <span id="cloudBadge" style="font-size:11px;color:var(--muted);white-space:nowrap" title="สถานะคลาวด์"><span class="cloud-dot" id="cloudDot"></span><span id="cloudText">ออฟไลน์</span></span>
+      <button class="primary" onclick="openBillBuilder()">🧾 ออกบิล</button>
+      <button onclick="exportData()">⬇️ สำรอง</button>
+      <button onclick="document.getElementById('importFile').click()">⬆️ นำเข้า</button>
+      <input type="file" id="importFile" hidden accept=".json" onchange="importData(event)">
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div id="billPrint"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   มาศกะอ้อ — Cloud Ready (IndexedDB + Supabase/PostgreSQL + PHP API)
+   ================================================================ */
+const SESSION_KEY = 'maskaor_session';
+const LEGACY_KEY = 'maskaor_db_v1';
+const CLOUD_CFG_KEY = 'maskaor_cloud_cfg';
+
+const DEFAULT_DB = {
+  shop: {
+    name: 'ร้านเช่าชุดไทยมาศกะอ้อ',
+    hours: 'เปิดบริการ 10.00 - 19.00 น.',
+    closed: 'ร้านหยุดทุกวันที่16ของทุกเดือน',
+    line: 'มาศกะอ้อ',
+    phone: '095-4903801',
+    addr: 'จังหวัดลพบุรี'
+  },
+  users: [{ username:'admin', password:'1234', name:'ผู้ดูแลระบบ', role:'admin' }],
+  costumes: [
+    { id:'c1', name:'ชุดไทยจักรี', category:'หญิง', size:'M', color:'ทอง', price:500, deposit:1000, status:'free', note:'' },
+    { id:'c2', name:'ชุดไทยจักรี', category:'หญิง', size:'L', color:'ชมพู', price:500, deposit:1000, status:'free', note:'' },
+    { id:'c3', name:'ชุดไทยโจง', category:'หญิง', size:'S', color:'เขียว', price:400, deposit:800, status:'free', note:'' },
+    { id:'c4', name:'ชุดไทยประยุกต์', category:'หญิง', size:'M', color:'กรมท่า', price:600, deposit:1200, status:'free', note:'' },
+    { id:'c5', name:'ชุดไทยชาย', category:'ชาย', size:'L', color:'ดำ', price:450, deposit:900, status:'free', note:'' }
+  ],
+  accessories: [
+    { id:'a1', name:'สร้อย', price:50, qty:10 },
+    { id:'a2', name:'กำไล', price:30, qty:15 },
+    { id:'a3', name:'สังวาล', price:80, qty:8 },
+    { id:'a4', name:'ต่างหู', price:20, qty:20 },
+    { id:'a5', name:'ปิ่นเกล้า', price:40, qty:10 },
+    { id:'a6', name:'ชุดเซ็ทเครื่องหัว', price:150, qty:5 }
+  ],
+  customers: [
+    { id:'cu1', name:'คุณสมหญิง ใจดี', nick:'หญิง', phone:'081-111-1111', addr:'ลพบุรี', idCard:'' }
+  ],
+  bookings: [],
+  payments: []
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- CLOUD CONFIG ---------- */
+function getCloudCfg(){
+  try{
+    const raw = localStorage.getItem(CLOUD_CFG_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { provider:'off', supabaseUrl:'', supabaseKey:'', supabaseTable:'store_kv', supabaseRowId:'maskaor_db', apiUrl:'api.php' };
+}
+function setCloudCfg(cfg){
+  try{ localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+}
+
+/* ---------- STORAGE LAYER ---------- */
+const STORAGE = (() => {
+  const DB_NAME = 'maskaor_db', DB_VERSION = 1, STORE = 'kv', KEY = 'main';
+  let idb = null, mode = 'memory';
+
+  function openIDB(){
+    return new Promise((resolve, reject) => {
+      if(!('indexedDB' in window)){ reject(new Error('no idb')); return; }
+      let settled = false;
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
+      };
+      req.onsuccess = () => { if(!settled){ settled = true; resolve(req.result); } };
+      req.onerror = () => { if(!settled){ settled = true; reject(req.error); } };
+      setTimeout(()=>{ if(!settled){ settled = true; reject(new Error('timeout')); } }, 3000);
+    });
+  }
+
+  async function init(){
+    try { idb = await openIDB(); mode = 'idb'; return mode; }
+    catch(e){
+      try { localStorage.setItem('__t__','1'); localStorage.removeItem('__t__'); mode = 'local'; }
+      catch(e2){ mode = 'memory'; }
+      return mode;
+    }
+  }
+
+  async function loadLocal(){
+    if(mode === 'idb'){
+      return new Promise(resolve => {
+        try{
+          const tx = idb.transaction(STORE,'readonly');
+          const r = tx.objectStore(STORE).get(KEY);
+          r.onsuccess = () => resolve(r.result || null);
+          r.onerror = () => resolve(null);
+        }catch(e){ resolve(null); }
+      });
+    }
+    try{
+      const raw = localStorage.getItem(LEGACY_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+
+  async function saveLocal(data){
+    if(mode === 'idb'){
+      return new Promise((resolve, reject) => {
+        try{
+          const tx = idb.transaction(STORE,'readwrite');
+          tx.objectStore(STORE).put(data, KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        }catch(e){ reject(e); }
+      });
+    }
+    try{ localStorage.setItem(LEGACY_KEY, JSON.stringify(data)); return Promise.resolve(); }
+    catch(e){ return Promise.reject(e); }
+  }
+
+  async function clearLocal(){
+    if(mode === 'idb'){
+      return new Promise(resolve=>{
+        try{
+          const tx = idb.transaction(STORE,'readwrite');
+          tx.objectStore(STORE).delete(KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        }catch(e){ resolve(); }
+      });
+    }
+    try{ localStorage.removeItem(LEGACY_KEY); }catch(e){}
+  }
+
+  /* ---- Cloud: Supabase REST ---- */
+  async function supabaseLoad(cfg){
+    const url = cfg.supabaseUrl.replace(/\/+$/,'') + `/rest/v1/${encodeURIComponent(cfg.supabaseTable||'store_kv')}?id=eq.${encodeURIComponent(cfg.supabaseRowId||'maskaor_db')}&select=*`;
+    const res = await fetch(url, {
+      method:'GET',
+      headers:{ 'apikey': cfg.supabaseKey, 'Authorization': 'Bearer '+cfg.supabaseKey, 'Accept':'application/json' }
+    });
+    if(!res.ok) throw new Error('Supabase load HTTP '+res.status+': '+await res.text());
+    const rows = await res.json();
+    if(!Array.isArray(rows) || !rows.length) return null;
+    return rows[0].data || rows[0].payload || null;
+  }
+  async function supabaseSave(cfg, data){
+    const table = encodeURIComponent(cfg.supabaseTable||'store_kv');
+    const rowId = cfg.supabaseRowId||'maskaor_db';
+    const url = cfg.supabaseUrl.replace(/\/+$/,'') + `/rest/v1/${table}`;
+    const body = [{ id: rowId, data: data, updated_at: new Date().toISOString() }];
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{
+        'apikey': cfg.supabaseKey,
+        'Authorization': 'Bearer '+cfg.supabaseKey,
+        'Content-Type':'application/json',
+        'Prefer':'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(body)
+    });
+    if(!res.ok) throw new Error('Supabase save HTTP '+res.status+': '+await res.text());
+  }
+
+  /* ---- Cloud: PHP API (MySQL) ---- */
+  async function phpLoad(cfg){
+    const base = (cfg.apiUrl||'api.php').trim();
+    const sep = base.includes('?') ? '&' : '?';
+    const res = await fetch(base + sep + 'action=bootstrap', { method:'GET' });
+    const json = await res.json();
+    if(!json.success) throw new Error(json.message||'API error');
+    return json.data;
+  }
+  async function phpSave(cfg, data){
+    const base = (cfg.apiUrl||'api.php').trim();
+    const sep = base.includes('?') ? '&' : '?';
+    const res = await fetch(base + sep + 'action=save_all', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    if(!json.success) throw new Error(json.message||'API save error');
+  }
+
+  async function testCloud(cfg){
+    if(cfg.provider === 'supabase'){
+      await supabaseSave(cfg, clone(DEFAULT_DB)); // or load
+      const d = await supabaseLoad(cfg);
+      return true;
+    }
+    if(cfg.provider === 'php'){
+      const d = await phpLoad(cfg);
+      return true;
+    }
+    throw new Error('ไม่ได้เลือกผู้ให้บริการคลาวด์');
+  }
+
+  async function loadCloud(cfg){
+    if(cfg.provider === 'supabase') return supabaseLoad(cfg);
+    if(cfg.provider === 'php') return phpLoad(cfg);
+    return null;
+  }
+
+  async function saveCloud(cfg, data){
+    if(cfg.provider === 'supabase') return supabaseSave(cfg, data);
+    if(cfg.provider === 'php') return phpSave(cfg, data);
+    return null;
+  }
+
+  async function load(){
+    const cfg = getCloudCfg();
+    if(cfg.provider !== 'off'){
+      try{
+        const cloudData = await loadCloud(cfg);
+        if(cloudData){
+          await saveLocal(cloudData);
+          return cloudData;
+        }
+      }catch(e){ console.warn('[cloud load]', e.message); }
+    }
+    return loadLocal();
+  }
+
+  async function save(data){
+    await saveLocal(data);
+    const cfg = getCloudCfg();
+    if(cfg.provider !== 'off'){
+      try{
+        await saveCloud(cfg, data);
+        updateCloudBadge(true);
+      }catch(e){
+        console.warn('[cloud save]', e.message);
+        updateCloudBadge(false, e.message);
+      }
+    }
+  }
+
+  async function clearAll(){
+    await clearLocal();
+    try{ const cfg = getCloudCfg(); if(cfg.provider!=='off') await saveCloud(cfg, clone(DEFAULT_DB)); }catch(e){}
+  }
+
+  return { init, load, save, clearAll, loadLocal, saveLocal, testCloud, loadCloud, saveCloud, get mode(){ return mode; } };
+})();
+
+/* ---------- STATE ---------- */
+let db = clone(DEFAULT_DB);
+let currentUser = null;
+let currentPage = 'dashboard';
+let editBookingId = null;
+
+function mergeWithDefaults(d){
+  return {
+    shop: Object.assign({}, DEFAULT_DB.shop, d.shop||{}),
+    users: Array.isArray(d.users) && d.users.length ? d.users : clone(DEFAULT_DB.users),
+    costumes: Array.isArray(d.costumes) ? d.costumes : clone(DEFAULT_DB.costumes),
+    accessories: Array.isArray(d.accessories) ? d.accessories : clone(DEFAULT_DB.accessories),
+    customers: Array.isArray(d.customers) ? d.customers : clone(DEFAULT_DB.customers),
+    bookings: Array.isArray(d.bookings) ? d.bookings : [],
+    payments: Array.isArray(d.payments) ? d.payments : []
+  };
+}
+
+let saveTimer = null;
+function saveDB(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    STORAGE.save(db).catch(e => {
+      console.error('[save] failed:', e);
+      toast('บันทึกไม่สำเร็จ: ' + (e.message || e));
+    });
+  }, 120);
+}
+
+function updateCloudBadge(ok, errMsg){
+  const dot = document.getElementById('cloudDot');
+  const txt = document.getElementById('cloudText');
+  if(!dot || !txt) return;
+  const cfg = getCloudCfg();
+  dot.classList.remove('on','off');
+  if(cfg.provider === 'off'){
+    txt.textContent = 'ออฟไลน์';
+    return;
+  }
+  if(ok){ dot.classList.add('on'); txt.textContent = cfg.provider === 'supabase' ? 'Supabase ✓' : 'MySQL ✓'; }
+  else { dot.classList.add('off'); txt.textContent = 'คลาวด์ไม่ตอบ'; if(errMsg) console.warn(errMsg); }
+}
+
+/* ---------- HELPERS ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const fmt = n => (Number(n)||0).toLocaleString('th-TH');
+const isoToday = () => new Date().toISOString().slice(0,10);
+const addDays = (base, n) => { const d = base?new Date(base):new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
+const daysBetween = (a,b) => { if(!a||!b) return 1; const d = Math.round((new Date(b)-new Date(a))/86400000); return Math.max(1,d); };
+function fmtDate(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return (y&&m&&d)?`${d}/${m}/${y}`:iso; }
+function toast(msg){
+  const t = $('#toast'); if(!t) return;
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function openModal(html){ $('#modalBox').innerHTML = html; $('#modalBg').classList.add('open'); }
+function closeModal(){ $('#modalBg').classList.remove('open'); $('#modalBox').innerHTML = ''; }
+
+function toggleSidebar(){
+  const sb = $('#sidebar'), ov = $('#sidebarOverlay');
+  if(sb.classList.contains('open')) closeSidebar();
+  else { sb.classList.add('open'); ov.classList.add('open'); }
+}
+function closeSidebar(){
+  $('#sidebar').classList.remove('open');
+  $('#sidebarOverlay').classList.remove('open');
+}
+function isMobile(){ return window.innerWidth <= 768; }
+window.addEventListener('resize', ()=>{ if(!isMobile()) closeSidebar(); });
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){
+    if($('#modalBg').classList.contains('open')) closeModal();
+    else if(isMobile()) closeSidebar();
+  }
+});
+function showLoginMsg(msg, ok){
+  const el = document.getElementById('loginMsg');
+  if(!el) return;
+  el.textContent = msg; el.style.display = 'block'; el.classList.toggle('ok', !!ok);
+}
+
+/* ---------- AUTH ---------- */
+function doLogin(){
+  try {
+    const u = (document.getElementById('loginUser')?.value || '').trim();
+    const p = document.getElementById('loginPass')?.value || '';
+    if(!Array.isArray(db.users) || !db.users.length){ db.users = clone(DEFAULT_DB.users); saveDB(); }
+    const user = db.users.find(x => x.username === u && x.password === p);
+    if(!user){ showLoginMsg('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'); return; }
+    currentUser = user;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch(e){}
+    $('#loginMsg').style.display = 'none';
+    $('#loginScreen').style.display = 'none';
+    $('#app').style.display = 'flex';
+    $('#userLabel').textContent = user.name;
+    updateCloudBadge(true);
+    navigate('dashboard');
+  } catch(err){
+    console.error('[doLogin]', err);
+    showLoginMsg('เกิดข้อผิดพลาด: ' + (err.message || err));
+  }
+}
+function doLogout(){
+  currentUser = null;
+  try { localStorage.removeItem(SESSION_KEY); } catch(e){}
+  $('#app').style.display = 'none';
+  $('#loginScreen').style.display = 'flex';
+  closeSidebar();
+}
+function restoreSession(){
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if(!raw) return false;
+    const u = JSON.parse(raw);
+    if(u && db.users.find(x => x.username === u.username)){
+      currentUser = u;
+      $('#loginScreen').style.display = 'none';
+      $('#app').style.display = 'flex';
+      $('#userLabel').textContent = u.name;
+      navigate('dashboard');
+      return true;
+    }
+  } catch(e){}
+  return false;
+}
+function resetLocalData(){
+  if(!confirm('ล้างข้อมูลในเครื่องและเริ่มใหม่?')) return;
+  try { localStorage.removeItem(SESSION_KEY); } catch(e){}
+  STORAGE.clearAll().then(()=>location.reload());
+}
+
+/* ---------- NAVIGATION ---------- */
+const PAGE_TITLES = {
+  dashboard:'แดชบอร์ด', costumes:'สต็อกชุด', accessories:'เครื่องประดับ',
+  customers:'ลูกค้า', bookings:'การจอง / เช่า', returns:'รับคืน',
+  payments:'ชำระเงิน', reports:'รายงาน', settings:'ตั้งค่า'
+};
+function navigate(page){
+  currentPage = page;
+  $('#pageTitle').textContent = PAGE_TITLES[page] || page;
+  $$('#sidebarNav a').forEach(a=>a.classList.toggle('active', a.dataset.page===page));
+  const c = $('#content'); c.innerHTML = '';
+  if(page==='dashboard') renderDashboard(c);
+  else if(page==='costumes') renderCostumes(c);
+  else if(page==='accessories') renderAccessories(c);
+  else if(page==='customers') renderCustomers(c);
+  else if(page==='bookings') renderBookings(c);
+  else if(page==='returns') renderReturns(c);
+  else if(page==='payments') renderPayments(c);
+  else if(page==='reports') renderReports(c);
+  else if(page==='settings') renderSettings(c);
+  c.scrollTop = 0;
+}
+$$('#sidebarNav a').forEach(a=>a.addEventListener('click', ()=>{
+  navigate(a.dataset.page);
+  if(isMobile()) closeSidebar();
+}));
+
+/* ---------- DASHBOARD ---------- */
+function renderDashboard(c){
+  const today = isoToday();
+  const activeBookings = db.bookings.filter(b=>['reserved','rented'].includes(b.status));
+  const todayPickups = db.bookings.filter(b=>b.pickupDate===today && b.status==='reserved');
+  const todayReturns = db.bookings.filter(b=>b.returnDate===today && b.status==='rented');
+  const revenueToday = db.payments.filter(p=>p.date===today).reduce((a,b)=>a+(+b.amount||0),0);
+  const monthRevenue = db.payments.filter(p=>p.date && p.date.slice(0,7)===today.slice(0,7)).reduce((a,b)=>a+(+b.amount||0),0);
+  c.innerHTML = `
+    <div class="grid c4">
+      <div class="stat"><div class="num">${activeBookings.length}</div><div class="lbl">บิลที่ยังไม่ปิด</div></div>
+      <div class="stat"><div class="num">${todayPickups.length}</div><div class="lbl">รับชุดวันนี้</div></div>
+      <div class="stat"><div class="num">${todayReturns.length}</div><div class="lbl">คืนชุดวันนี้</div></div>
+      <div class="stat"><div class="num">${fmt(revenueToday)}</div><div class="lbl">รายรับวันนี้ (บาท)</div></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h3>📌 สรุปรายรับเดือนนี้</h3>
+      <div style="font-size:26px;font-weight:800;color:var(--green)">${fmt(monthRevenue)} บาท</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">จากทั้งหมด ${db.payments.filter(p=>p.date && p.date.slice(0,7)===today.slice(0,7)).length} รายการ</div>
+    </div>
+    <div class="panel">
+      <h3>⏰ งานที่ต้องดูแลวันนี้</h3>
+      ${(todayPickups.length||todayReturns.length) ? `
+        ${todayPickups.map(b=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)">📤 รับชุด: <b>${esc(b.customerName)}</b> — ${b.items.map(i=>esc(i.name)).join(', ')}</div>`).join('')}
+        ${todayReturns.map(b=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)">📥 คืนชุด: <b>${esc(b.customerName)}</b> — ${b.items.map(i=>esc(i.name)).join(', ')}</div>`).join('')}
+      ` : '<div style="color:var(--muted);font-size:13px">ไม่มีงานรับหรือคืนชุดวันนี้</div>'}
+    </div>`;
+}
+
+/* ---------- COSTUMES ---------- */
+function statusLabel(s){ return {free:'ว่าง', rented:'ถูกเช่า', reserved:'จอง', clean:'ซักรีด', repair:'ซ่อม'} [s] || s; }
+function renderCostumes(c){
+  c.innerHTML = `
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">👗 รายการชุดทั้งหมด (${db.costumes.length})</h3>
+        <button class="btn primary sm" onclick="editCostume()">+ เพิ่มชุด</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ชื่อชุด</th><th>หมวด</th><th>ไซส์</th><th>สี</th><th>ราคา/วัน</th><th>มัดจำ</th><th>สถานะ</th><th></th></tr></thead>
+          <tbody>
+            ${db.costumes.map(co=>`
+              <tr>
+                <td><b>${esc(co.name)}</b></td>
+                <td>${esc(co.category)}</td>
+                <td>${esc(co.size)}</td>
+                <td>${esc(co.color)}</td>
+                <td>${fmt(co.price)}</td>
+                <td>${fmt(co.deposit)}</td>
+                <td><span class="badge ${co.status}">${statusLabel(co.status)}</span></td>
+                <td>
+                  <button class="btn sm" onclick="editCostume('${co.id}')">แก้ไข</button>
+                  <button class="btn sm danger" onclick="deleteCostume('${co.id}')">ลบ</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function editCostume(id){
+  const co = id ? db.costumes.find(x=>x.id===id) : {name:'',category:'หญิง',size:'M',color:'',price:0,deposit:0,status:'free',note:''};
+  openModal(`
+    <h3>${id?'แก้ไขชุด':'เพิ่มชุดใหม่'}<button class="x" onclick="closeModal()">✕</button></h3>
+    <div class="grid c2">
+      <div class="field wide"><span>ชื่อชุด</span><input id="coName" value="${esc(co.name)}"></div>
+      <div class="field"><span>หมวด</span><select id="coCategory">
+        <option ${co.category==='หญิง'?'selected':''}>หญิง</option>
+        <option ${co.category==='ชาย'?'selected':''}>ชาย</option>
+        <option ${co.category==='เด็ก'?'selected':''}>เด็ก</option>
+      </select></div>
+      <div class="field"><span>ไซส์</span><input id="coSize" value="${esc(co.size)}"></div>
+      <div class="field"><span>สี</span><input id="coColor" value="${esc(co.color)}"></div>
+      <div class="field"><span>ราคา/วัน (บาท)</span><input id="coPrice" type="number" inputmode="decimal" value="${co.price}"></div>
+      <div class="field"><span>มัดจำ (บาท)</span><input id="coDeposit" type="number" inputmode="decimal" value="${co.deposit}"></div>
+      <div class="field"><span>สถานะ</span><select id="coStatus">
+        ${['free','reserved','rented','clean','repair'].map(s=>`<option value="${s}" ${co.status===s?'selected':''}>${statusLabel(s)}</option>`).join('')}
+      </select></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn primary" onclick="saveCostume('${id||''}')">บันทึก</button>
+    </div>`);
+}
+function saveCostume(id){
+  const data = {
+    name: $('#coName').value.trim(), category: $('#coCategory').value,
+    size: $('#coSize').value.trim(), color: $('#coColor').value.trim(),
+    price: +$('#coPrice').value||0, deposit: +$('#coDeposit').value||0,
+    status: $('#coStatus').value, note: ''
+  };
+  if(!data.name){ alert('กรุณากรอกชื่อชุด'); return; }
+  if(id) Object.assign(db.costumes.find(x=>x.id===id), data);
+  else db.costumes.push({id:uid('c'), ...data});
+  saveDB(); closeModal(); navigate('costumes'); toast('บันทึกชุดแล้ว');
+}
+function deleteCostume(id){
+  if(!confirm('ลบชุดนี้?')) return;
+  db.costumes = db.costumes.filter(x=>x.id!==id);
+  saveDB(); navigate('costumes');
+}
+
+/* ---------- ACCESSORIES ---------- */
+function renderAccessories(c){
+  c.innerHTML = `
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">💎 เครื่องประดับ</h3>
+        <button class="btn primary sm" onclick="editAccessory()">+ เพิ่ม</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ชื่อ</th><th>ราคา/ครั้ง</th><th>จำนวนคงเหลือ</th><th></th></tr></thead>
+          <tbody>
+            ${db.accessories.map(a=>`
+              <tr>
+                <td>${esc(a.name)}</td><td>${fmt(a.price)}</td><td>${a.qty}</td>
+                <td>
+                  <button class="btn sm" onclick="editAccessory('${a.id}')">แก้ไข</button>
+                  <button class="btn sm danger" onclick="deleteAccessory('${a.id}')">ลบ</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function editAccessory(id){
+  const a = id ? db.accessories.find(x=>x.id===id) : {name:'',price:0,qty:0};
+  openModal(`
+    <h3>${id?'แก้ไข':'เพิ่มเครื่องประดับ'}<button class="x" onclick="closeModal()">✕</button></h3>
+    <div class="grid c2">
+      <div class="field wide"><span>ชื่อ</span><input id="acName" value="${esc(a.name)}"></div>
+      <div class="field"><span>ราคา/ครั้ง</span><input id="acPrice" type="number" inputmode="decimal" value="${a.price}"></div>
+      <div class="field"><span>จำนวน</span><input id="acQty" type="number" inputmode="numeric" value="${a.qty}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn primary" onclick="saveAccessory('${id||''}')">บันทึก</button>
+    </div>`);
+}
+function saveAccessory(id){
+  const data = {name:$('#acName').value.trim(), price:+$('#acPrice').value||0, qty:+$('#acQty').value||0};
+  if(!data.name){ alert('กรุณากรอกชื่อ'); return; }
+  if(id) Object.assign(db.accessories.find(x=>x.id===id), data);
+  else db.accessories.push({id:uid('a'), ...data});
+  saveDB(); closeModal(); navigate('accessories'); toast('บันทึกแล้ว');
+}
+function deleteAccessory(id){
+  if(!confirm('ลบ?')) return;
+  db.accessories = db.accessories.filter(x=>x.id!==id);
+  saveDB(); navigate('accessories');
+}
+
+/* ---------- CUSTOMERS ---------- */
+function renderCustomers(c){
+  c.innerHTML = `
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">👥 ลูกค้า (${db.customers.length})</h3>
+        <button class="btn primary sm" onclick="editCustomer()">+ เพิ่มลูกค้า</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ชื่อ</th><th>ชื่อเล่น</th><th>เบอร์</th><th>ที่อยู่</th><th></th></tr></thead>
+          <tbody>
+            ${db.customers.map(cu=>`
+              <tr>
+                <td><b>${esc(cu.name)}</b></td>
+                <td>${esc(cu.nick||'-')}</td>
+                <td>${esc(cu.phone||'-')}</td>
+                <td>${esc(cu.addr||'-')}</td>
+                <td>
+                  <button class="btn sm" onclick="editCustomer('${cu.id}')">แก้ไข</button>
+                  <button class="btn sm danger" onclick="deleteCustomer('${cu.id}')">ลบ</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function editCustomer(id){
+  const cu = id ? db.customers.find(x=>x.id===id) : {name:'',nick:'',phone:'',addr:'',idCard:''};
+  openModal(`
+    <h3>${id?'แก้ไขลูกค้า':'เพิ่มลูกค้า'}<button class="x" onclick="closeModal()">✕</button></h3>
+    <div class="grid c2">
+      <div class="field wide"><span>ชื่อ-นามสกุล</span><input id="cuName" value="${esc(cu.name)}"></div>
+      <div class="field"><span>ชื่อเล่น</span><input id="cuNick" value="${esc(cu.nick)}"></div>
+      <div class="field"><span>เบอร์โทร</span><input id="cuPhone" type="tel" inputmode="tel" value="${esc(cu.phone)}"></div>
+      <div class="field wide"><span>ที่อยู่</span><input id="cuAddr" value="${esc(cu.addr)}"></div>
+      <div class="field wide"><span>เลขบัตรประชาชน</span><input id="cuIdCard" inputmode="numeric" value="${esc(cu.idCard)}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn primary" onclick="saveCustomer('${id||''}')">บันทึก</button>
+    </div>`);
+}
+function saveCustomer(id){
+  const data = {
+    name:$('#cuName').value.trim(), nick:$('#cuNick').value.trim(),
+    phone:$('#cuPhone').value.trim(), addr:$('#cuAddr').value.trim(),
+    idCard:$('#cuIdCard').value.trim()
+  };
+  if(!data.name){ alert('กรุณากรอกชื่อ'); return; }
+  if(id) Object.assign(db.customers.find(x=>x.id===id), data);
+  else db.customers.push({id:uid('cu'), ...data});
+  saveDB(); closeModal(); navigate('customers'); toast('บันทึกแล้ว');
+}
+function deleteCustomer(id){
+  if(!confirm('ลบลูกค้านี้?')) return;
+  db.customers = db.customers.filter(x=>x.id!==id);
+  saveDB(); navigate('customers');
+}
+
+/* ---------- BOOKINGS ---------- */
+function bookingStatusLabel(s){ return {reserved:'จอง', rented:'กำลังเช่า', returned:'คืนแล้ว', cancelled:'ยกเลิก'}[s]||s; }
+function renderBookings(c){
+  c.innerHTML = `
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0">📋 บิลทั้งหมด (${db.bookings.length})</h3>
+        <button class="btn primary sm" onclick="openBillBuilder()">+ สร้างบิลใหม่</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>รายการ</th><th>รับ-คืน</th><th>รวม</th><th>สถานะ</th><th></th></tr></thead>
+          <tbody>
+            ${db.bookings.slice().reverse().map(b=>`
+              <tr>
+                <td><b>${esc(b.billNo)}</b></td>
+                <td>${esc(b.customerName)}${b.nick?` <span style="color:var(--muted)">(${esc(b.nick)})</span>`:''}</td>
+                <td>${b.items.map(i=>esc(i.name)).join(', ')}</td>
+                <td>${fmtDate(b.pickupDate)} → ${fmtDate(b.returnDate)} <span style="color:var(--muted)">(${b.days} วัน)</span></td>
+                <td><b>${fmt(b.grandTotal)}</b></td>
+                <td><span class="badge ${b.status==='returned'?'free':b.status==='rented'?'rented':'reserved'}">${bookingStatusLabel(b.status)}</span></td>
+                <td>
+                  <button class="btn sm" onclick="viewBooking('${b.id}')">ดู</button>
+                  <button class="btn sm primary" onclick="printBill('${b.id}')">พิมพ์</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function openBillBuilder(editId){
+  editBookingId = editId || null;
+  const b = editId ? db.bookings.find(x=>x.id===editId) : null;
+  const costumeOpts = db.costumes.map(co=>
+    `<option value="${co.id}" data-price="${co.price}" data-dep="${co.deposit}" data-size="${esc(co.size)}">${esc(co.name)} (${esc(co.size)}) — ${fmt(co.price)}฿/วัน</option>`
+  ).join('');
+  const accOpts = db.accessories.map(a=>
+    `<option value="${a.id}" data-price="${a.price}">${esc(a.name)} — ${fmt(a.price)}฿</option>`
+  ).join('');
+  openModal(`
+    <h3>${editId?'แก้ไขบิล':'🧾 สร้างบิลใหม่'}<button class="x" onclick="closeModal()">✕</button></h3>
+    <div class="grid c2">
+      <div class="field"><span>เลขที่บิล</span><input id="bbBillNo" value="${b?esc(b.billNo):'RC-'+new Date().getFullYear()+'-'+String(db.bookings.length+1).padStart(4,'0')}"></div>
+      <div class="field"><span>วันที่ออกบิล</span><input id="bbDate" type="date" value="${b?b.createdAt:isoToday()}"></div>
+      <div class="field"><span>ชื่อลูกค้า</span><input id="bbCustName" value="${b?esc(b.customerName):''}" placeholder="ชื่อ-นามสกุล"></div>
+      <div class="field"><span>ชื่อเล่น</span><input id="bbNick" value="${b?esc(b.nick):''}"></div>
+      <div class="field"><span>เบอร์โทร</span><input id="bbPhone" type="tel" inputmode="tel" value="${b?esc(b.customerPhone):''}"></div>
+      <div class="field"><span>วันที่รับชุด</span><input id="bbPickup" type="date" value="${b?b.pickupDate:isoToday()}" onchange="bbCalc()"></div>
+      <div class="field"><span>วันที่คืนชุด</span><input id="bbReturn" type="date" value="${b?b.returnDate:addDays(isoToday(),1)}" onchange="bbCalc()"></div>
+    </div>
+    <div class="panel" style="margin-top:10px;background:#f9fafb">
+      <h3>👗 รายการชุด</h3>
+      <div id="bbItems"></div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <select id="bbCostumeSel" class="btn sm" style="flex:1;min-width:150px">${costumeOpts}</select>
+        <button class="btn sm primary" onclick="bbAddItem()">+ เพิ่ม</button>
+      </div>
+    </div>
+    <div class="panel" style="background:#f9fafb">
+      <h3>💎 เครื่องประดับ</h3>
+      <div id="bbAccs"></div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <select id="bbAccSel" class="btn sm" style="flex:1;min-width:150px">${accOpts}</select>
+        <button class="btn sm primary" onclick="bbAddAcc()">+ เพิ่ม</button>
+      </div>
+    </div>
+    <div class="grid c2" style="margin-top:10px">
+      <div class="field"><span>ค่าเช่ารวม</span><input id="bbRent" type="number" value="${b?b.rentTotal:0}" readonly style="background:#fef3c7;font-weight:700"></div>
+      <div class="field"><span>ค่ามัดจำ</span><input id="bbDeposit" type="number" inputmode="decimal" value="${b?b.depositTotal:0}" oninput="bbCalc()"></div>
+      <div class="field"><span>ค่าประกัน</span><input id="bbInsurance" type="number" inputmode="decimal" value="${b?b.insuranceTotal:0}" oninput="bbCalc()"></div>
+      <div class="field"><span>รวมทั้งหมด</span><input id="bbGrand" type="number" value="${b?b.grandTotal:0}" readonly style="background:#fef3c7;font-weight:700"></div>
+      <div class="field"><span>ชำระแล้ว</span><input id="bbPaid" type="number" inputmode="decimal" value="${b?b.paid:0}" oninput="bbCalc()"></div>
+      <div class="field"><span>คงเหลือ</span><input id="bbBalance" readonly style="background:#fef3c7;font-weight:700"></div>
+    </div>
+    <div class="field wide" style="margin-top:8px"><span>หมายเหตุ / ตัวแดง</span><input id="bbNote" value="${b?esc(b.note||''):''}"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn primary" onclick="saveBooking()">บันทึกบิล</button>
+    </div>`);
+  if(b){
+    b.items.forEach(it=>bbAddItem(it.costumeId, it.name, it.size, it.price, it.qty));
+    (b.accessories||[]).forEach(ac=>bbAddAcc(ac.name, ac.price));
+  } else {
+    const first = db.costumes[0];
+    if(first) bbAddItem(first.id, first.name, first.size, first.price, 1);
+  }
+  bbCalc();
+}
+function bbAddItem(costumeId, name, size, price, qty){
+  if(!name){
+    const sel = $('#bbCostumeSel');
+    const opt = sel.options[sel.selectedIndex];
+    if(!opt) return;
+    name = opt.textContent.split(' (')[0];
+    size = opt.dataset.size || '';
+    price = +opt.dataset.price || 0;
+    costumeId = opt.value;
+    qty = 1;
+  }
+  const div = document.createElement('div');
+  div.className = 'bb-item-row';
+  div.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:5px;background:#fff;padding:6px;border-radius:6px;border:1px solid var(--line)';
+  div.innerHTML = `
+    <input class="bb-i-name" value="${esc(name||'')}" placeholder="ชื่อชุด" style="flex:2;min-width:0;border:1px solid var(--line);border-radius:5px;padding:6px;font-size:12.5px">
+    <input class="bb-i-size" value="${esc(size||'')}" placeholder="ไซส์" style="flex:0 0 55px;border:1px solid var(--line);border-radius:5px;padding:6px;font-size:12.5px">
+    <input class="bb-i-price" type="number" inputmode="decimal" value="${price||0}" placeholder="ราคา/วัน" style="flex:0 0 85px;border:1px solid var(--line);border-radius:5px;padding:6px;font-size:12.5px" oninput="bbCalc()">
+    <input class="bb-i-qty" type="number" inputmode="numeric" value="${qty||1}" min="1" style="flex:0 0 50px;border:1px solid var(--line);border-radius:5px;padding:6px;font-size:12.5px" oninput="bbCalc()">
+    <input type="hidden" class="bb-i-cid" value="${costumeId||''}">
+    <button class="btn sm danger" onclick="this.parentElement.remove();bbCalc()">✕</button>`;
+  $('#bbItems').appendChild(div);
+  bbCalc();
+}
+function bbAddAcc(name, price){
+  if(!name){
+    const sel = $('#bbAccSel');
+    const opt = sel.options[sel.selectedIndex];
+    if(!opt) return;
+    name = opt.textContent.split(' — ')[0];
+    price = +opt.dataset.price || 0;
+  }
+  const div = document.createElement('div');
+  div.className = 'bb-acc-row';
+  div.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:5px;background:#fff;padding:6px;border-radius:6px;border:1px solid var(--line)';
+  div.innerHTML = `
+    <input class="bb-a-name" value="${esc(name||'')}" placeholder="ชื่อ" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:5px;padding:6px;font-size:12.5px">
+    <input class="bb-a-price" type="number" inputmode="decimal" value="${price||0}" placeholder="ราคา" style="flex:0 0 85px;border:1px solid var(--line);border-radius:5px;padding:6px;font-size:12.5px" oninput="bbCalc()">
+    <button class="btn sm danger" onclick="this.parentElement.remove();bbCalc()">✕</button>`;
+  $('#bbAccs').appendChild(div);
+  bbCalc();
+}
+function bbCalc(){
+  const pickup = $('#bbPickup')?.value;
+  const ret = $('#bbReturn')?.value;
+  const days = daysBetween(pickup, ret);
+  let rent = 0;
+  $$('.bb-item-row').forEach(row=>{
+    const price = +row.querySelector('.bb-i-price').value||0;
+    const qty = +row.querySelector('.bb-i-qty').value||0;
+    rent += price * qty * days;
+  });
+  let accTotal = 0;
+  $$('.bb-acc-row').forEach(row=>{ accTotal += (+row.querySelector('.bb-a-price').value||0); });
+  const totalRent = rent + accTotal;
+  const deposit = +($('#bbDeposit')?.value||0);
+  const insurance = +($('#bbInsurance')?.value||0);
+  const grand = totalRent + deposit + insurance;
+  const paid = +($('#bbPaid')?.value||0);
+  const balance = grand - paid;
+  if($('#bbRent')) $('#bbRent').value = totalRent;
+  if($('#bbGrand')) $('#bbGrand').value = grand;
+  if($('#bbBalance')) $('#bbBalance').value = balance;
+}
+function saveBooking(){
+  const items = $$('.bb-item-row').map(row=>({
+    costumeId: row.querySelector('.bb-i-cid').value,
+    name: row.querySelector('.bb-i-name').value.trim(),
+    size: row.querySelector('.bb-i-size').value.trim(),
+    price: +row.querySelector('.bb-i-price').value||0,
+    qty: +row.querySelector('.bb-i-qty').value||1
+  })).filter(i=>i.name);
+  const accs = $$('.bb-acc-row').map(row=>({
+    name: row.querySelector('.bb-a-name').value.trim(),
+    price: +row.querySelector('.bb-a-price').value||0
+  })).filter(a=>a.name);
+  const pickup = $('#bbPickup').value;
+  const ret = $('#bbReturn').value;
+  const days = daysBetween(pickup, ret);
+  const rentTotal = items.reduce((a,i)=>a + i.price*i.qty*days, 0) + accs.reduce((a,x)=>a+x.price, 0);
+  const depositTotal = +$('#bbDeposit').value||0;
+  const insuranceTotal = +$('#bbInsurance').value||0;
+  const grandTotal = rentTotal + depositTotal + insuranceTotal;
+  const paid = +$('#bbPaid').value||0;
+  const data = {
+    billNo: $('#bbBillNo').value.trim(),
+    customerName: $('#bbCustName').value.trim(),
+    nick: $('#bbNick').value.trim(),
+    customerPhone: $('#bbPhone').value.trim(),
+    pickupDate: pickup, returnDate: ret, days,
+    items, accessories: accs,
+    rentTotal, depositTotal, insuranceTotal, grandTotal, paid,
+    balance: grandTotal - paid,
+    note: $('#bbNote').value.trim(),
+    createdAt: $('#bbDate').value || isoToday(),
+    status: 'reserved'
+  };
+  if(!data.customerName){ alert('กรุณากรอกชื่อลูกค้า'); return; }
+  if(!items.length){ alert('กรุณาเพิ่มรายการชุดอย่างน้อย 1 รายการ'); return; }
+  if(editBookingId){
+    Object.assign(db.bookings.find(x=>x.id===editBookingId), data);
+  } else {
+    data.id = uid('bk');
+    db.bookings.push(data);
+  }
+  saveDB(); closeModal(); navigate('bookings');
+  toast('บันทึกบิลแล้ว: ' + data.billNo);
+}
+function viewBooking(id){
+  const b = db.bookings.find(x=>x.id===id);
+  if(!b) return;
+  openModal(`
+    <h3>📋 บิล ${esc(b.billNo)}<button class="x" onclick="closeModal()">✕</button></h3>
+    <div style="font-size:13px;line-height:1.7">
+      <div><b>ลูกค้า:</b> ${esc(b.customerName)} ${b.nick?`(${esc(b.nick)})`:''} · ${esc(b.customerPhone||'-')}</div>
+      <div><b>วันที่:</b> ${fmtDate(b.pickupDate)} → ${fmtDate(b.returnDate)} (${b.days} วัน)</div>
+      <div style="margin-top:6px"><b>รายการชุด:</b></div>
+      <ul style="margin:4px 0 8px 18px;padding:0">
+        ${b.items.map(i=>`<li>${esc(i.name)} (${esc(i.size)}) × ${i.qty} — ${fmt(i.price)}฿/วัน</li>`).join('')}
+      </ul>
+      ${b.accessories?.length?`<div><b>เครื่องประดับ:</b> ${b.accessories.map(a=>esc(a.name)+' '+fmt(a.price)+'฿').join(', ')}</div>`:''}
+      <hr style="border:none;border-top:1px solid var(--line);margin:8px 0">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:4px 20px;max-width:300px">
+        <span>ค่าเช่ารวม</span><b>${fmt(b.rentTotal)}</b>
+        <span>ค่ามัดจำ</span><b>${fmt(b.depositTotal)}</b>
+        <span>ค่าประกัน</span><b>${fmt(b.insuranceTotal)}</b>
+        <span>รวมทั้งหมด</span><b style="color:var(--brand)">${fmt(b.grandTotal)}</b>
+        <span>ชำระแล้ว</span><b>${fmt(b.paid)}</b>
+        <span>คงเหลือ</span><b style="color:var(--red)">${fmt(b.balance)}</b>
+      </div>
+      ${b.note?`<div style="margin-top:6px"><b>หมายเหตุ:</b> ${esc(b.note)}</div>`:''}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn" onclick="closeModal()">ปิด</button>
+      <button class="btn primary" onclick="printBill('${b.id}')">🖨️ พิมพ์บิล</button>
+      ${b.status==='reserved'?`<button class="btn green" onclick="markRented('${b.id}')">📤 รับชุดแล้ว</button>`:''}
+      ${b.status==='rented'?`<button class="btn green" onclick="markReturned('${b.id}')">📥 รับคืน</button>`:''}
+    </div>`);
+}
+function markRented(id){
+  const b = db.bookings.find(x=>x.id===id); b.status = 'rented';
+  saveDB(); closeModal(); navigate('bookings'); toast('อัปเดตเป็น "กำลังเช่า"');
+}
+function markReturned(id){
+  const b = db.bookings.find(x=>x.id===id); b.status = 'returned';
+  saveDB(); closeModal(); navigate('bookings'); toast('อัปเดตเป็น "คืนแล้ว"');
+}
+
+/* ---------- PRINT BILL ---------- */
+function printBill(id){
+  const b = db.bookings.find(x=>x.id===id);
+  if(!b) return;
+  const shop = db.shop;
+  const slip = `
+    <div style="width:148mm;height:210mm;padding:4mm;font-size:10px;font-family:'Sarabun',sans-serif;background:#fffdf8;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box">
+      <div>
+        <div style="text-align:center;margin-bottom:2mm">
+          <div style="font-size:14px;font-weight:800">${esc(shop.name)}</div>
+          <div style="font-size:9.5px">${esc(shop.hours)}</div>
+          <div style="font-size:9.5px;font-weight:800">${esc(shop.closed)}</div>
+          <div style="font-size:9.5px">📱 : ${esc(shop.line)} &nbsp; 📞 : ${esc(shop.phone)}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:1.5mm">
+          <span>เลขที่ ${esc(b.billNo)}</span><span>วันที่ ${fmtDate(b.createdAt)}</span>
+        </div>
+        <div style="border-bottom:1px dotted #333;margin-bottom:1.5mm;font-size:10px">
+          <b>ชื่อลูกค้า</b> ${esc(b.customerName)} &nbsp; <b>เบอร์</b> ${esc(b.customerPhone||'-')}
+        </div>
+        <div style="border-bottom:1px dotted #333;margin-bottom:1.5mm;font-size:10px">
+          <b>รายละเอียดแบบชุด</b> ${b.items.map(i=>esc(i.name)+' ('+esc(i.size)+')').join(', ')}
+        </div>
+        <div style="font-size:9.5px;margin-bottom:1mm"><b>เครื่องประดับ:</b> ${(b.accessories||[]).map(a=>'☑ '+esc(a.name)).join(' ')}</div>
+        <div style="border-bottom:1px dotted #333;height:14px;margin-bottom:1.5mm"></div>
+        <div style="border-bottom:1px dotted #333;height:14px;margin-bottom:1.5mm"></div>
+        <div style="border-bottom:1px dotted #333;height:14px;margin-bottom:2mm"></div>
+        <div style="font-size:9.5px;margin-bottom:1mm"><b>รายละเอียดเพิ่มเติม</b></div>
+        <div style="border-bottom:1px dotted #333;height:14px;margin-bottom:1.5mm"></div>
+        <div style="border-bottom:1px dotted #333;height:14px;margin-bottom:1.5mm"></div>
+        <div style="border-bottom:1px dotted #333;height:14px;margin-bottom:2mm"></div>
+        <div style="text-align:right;font-size:10px;line-height:1.6">
+          <div>ราคาชุด <span style="border-bottom:1px dotted #333;display:inline-block;min-width:70px;text-align:right">${fmt(b.rentTotal)}</span></div>
+          <div>ราคาค่ามัดจำชุด <span style="border-bottom:1px dotted #333;display:inline-block;min-width:70px;text-align:right">${fmt(b.depositTotal)}</span></div>
+          <div>ค่าประกันเช่าชุด <span style="border-bottom:1px dotted #333;display:inline-block;min-width:70px;text-align:right">${fmt(b.insuranceTotal)}</span></div>
+          <div style="font-weight:800;font-size:11px">รวมทั้งหมด <span style="border-bottom:1px dotted #333;display:inline-block;min-width:70px;text-align:right">${fmt(b.grandTotal)}</span></div>
+        </div>
+        <div style="font-size:8px;text-align:right;margin-top:1mm">(ค่าประกันชุดจะได้คืนเมื่อลูกค้าคืนชุดที่ร้านไม่เกินภายในวันที่ร้านกำหนด)</div>
+        <div style="display:flex;justify-content:space-between;margin-top:2mm;font-size:10px">
+          <div>วันที่รับชุด <span style="border-bottom:1px dotted #333;display:inline-block;min-width:70px;text-align:center">${fmtDate(b.pickupDate)}</span></div>
+          <div>วันที่คืนชุด <span style="border-bottom:1px dotted #333;display:inline-block;min-width:70px;text-align:center">${fmtDate(b.returnDate)}</span></div>
+        </div>
+      </div>
+    </div>`;
+  const sheet2 = `
+    <div style="width:210mm;min-height:297mm;padding:10mm;font-family:'Sarabun',sans-serif;font-size:13px;background:#fff;box-sizing:border-box">
+      <div style="display:flex;justify-content:space-between;border-bottom:3px double #111;padding-bottom:6px;margin-bottom:10px">
+        <div><div style="font-size:18px;font-weight:800">รายการชุดเช่า</div><div style="font-size:11px;color:#555">สรุปแบบชุด ไซส์ และราคา</div></div>
+        <div style="text-align:right;font-size:11px"><div>เลขที่ ${esc(b.billNo)}</div><div>วันที่ ${fmtDate(b.createdAt)}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border:1px solid #ccc;padding:6px 10px;margin-bottom:10px;font-size:12px;background:#f9fafb">
+        <div><b>ลูกค้า:</b> ${esc(b.customerName)}</div><div><b>เบอร์:</b> ${esc(b.customerPhone||'-')}</div>
+        <div><b>วันรับ-คืน:</b> ${fmtDate(b.pickupDate)} ถึง ${fmtDate(b.returnDate)}</div><div><b>รวม:</b> ${fmt(b.grandTotal)} บาท</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:0">
+        <thead><tr style="background:#1f2937;color:#fff">
+          <th style="border:1px solid #333;padding:6px">ลำดับ</th><th style="border:1px solid #333;padding:6px">ชื่อชุด</th>
+          <th style="border:1px solid #333;padding:6px">ไซส์</th><th style="border:1px solid #333;padding:6px">จำนวน</th><th style="border:1px solid #333;padding:6px">ราคา/วัน</th>
+        </tr></thead>
+        <tbody>${b.items.map((it,i)=>`
+          <tr>
+            <td style="border:1px solid #333;padding:6px;text-align:center">${i+1}</td>
+            <td style="border:1px solid #333;padding:6px">${esc(it.name)}</td>
+            <td style="border:1px solid #333;padding:6px;text-align:center">${esc(it.size)}</td>
+            <td style="border:1px solid #333;padding:6px;text-align:center">${it.qty}</td>
+            <td style="border:1px solid #333;padding:6px;text-align:right">${fmt(it.price)}</td>
+          </tr>`).join('')}</tbody>
+      </table>
+      <div style="margin-top:10px;font-size:12px;text-align:right">
+        <div>รวม ${b.items.length} รายการ</div>
+        <div style="margin-top:4px;font-weight:800">ยอดรวมทั้งหมด: ${fmt(b.grandTotal)} บาท</div>
+      </div>
+    </div>`;
+  const area = $('#billPrint');
+  area.innerHTML = slip + sheet2;
+  document.body.classList.add('printing-bill');
+  setTimeout(()=>{
+    window.print();
+    setTimeout(()=>{ document.body.classList.remove('printing-bill'); area.innerHTML=''; }, 500);
+  }, 100);
+}
+
+/* ---------- RETURNS ---------- */
+function renderReturns(c){
+  const rented = db.bookings.filter(b=>b.status==='rented');
+  c.innerHTML = `
+    <div class="panel">
+      <h3>↩️ บิลที่กำลังเช่า (${rented.length})</h3>
+      ${rented.length?`
+        <div class="table-wrap"><table>
+          <thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>กำหนดคืน</th><th>รวม</th><th></th></tr></thead>
+          <tbody>${rented.map(b=>`
+            <tr><td><b>${esc(b.billNo)}</b></td><td>${esc(b.customerName)}</td><td>${fmtDate(b.returnDate)}</td><td>${fmt(b.grandTotal)}</td>
+            <td><button class="btn sm green" onclick="markReturned('${b.id}')">รับคืน</button></td></tr>`).join('')}</tbody>
+        </table></div>`:'<div style="color:var(--muted);font-size:13px">ไม่มีบิลที่กำลังเช่าอยู่</div>'}
+    </div>`;
+}
+
+/* ---------- PAYMENTS ---------- */
+function renderPayments(c){
+  c.innerHTML = `
+    <div class="panel">
+      <h3>💰 บันทึกการชำระเงิน</h3>
+      <div class="grid c3" style="margin-bottom:10px">
+        <div class="field"><span>วันที่</span><input id="payDate" type="date" value="${isoToday()}"></div>
+        <div class="field"><span>เลขที่บิล</span><select id="payBill">${db.bookings.map(b=>`<option value="${b.id}">${esc(b.billNo)} — ${esc(b.customerName)}</option>`).join('')}</select></div>
+        <div class="field"><span>จำนวนเงิน</span><input id="payAmount" type="number" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><span>วิธีชำระ</span><select id="payMethod"><option>เงินสด</option><option>โอน</option><option>QR PromptPay</option></select></div>
+        <div class="field"><span>หมายเหตุ</span><input id="payNote" placeholder="ไม่บังคับ"></div>
+        <div class="field" style="justify-content:flex-end"><button class="btn primary" onclick="savePayment()">บันทึกชำระ</button></div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>วันที่</th><th>บิล</th><th>จำนวน</th><th>วิธี</th><th>หมายเหตุ</th></tr></thead>
+        <tbody>${db.payments.slice().reverse().map(p=>`
+          <tr><td>${fmtDate(p.date)}</td><td>${esc(p.billNo||'-')}</td><td><b>${fmt(p.amount)}</b></td><td>${esc(p.method||'-')}</td><td>${esc(p.note||'-')}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+function savePayment(){
+  const billId = $('#payBill').value;
+  const b = db.bookings.find(x=>x.id===billId);
+  const amount = +$('#payAmount').value||0;
+  if(amount<=0){ alert('กรุณากรอกจำนวนเงิน'); return; }
+  db.payments.push({
+    id: uid('p'), date: $('#payDate').value || isoToday(),
+    billId, billNo: b?b.billNo:'', customerName: b?b.customerName:'',
+    amount, method: $('#payMethod').value, note: $('#payNote').value.trim()
+  });
+  if(b){ b.paid = (b.paid||0) + amount; b.balance = b.grandTotal - b.paid; }
+  saveDB(); navigate('payments'); toast('บันทึกการชำระแล้ว');
+}
+
+/* ---------- REPORTS ---------- */
+function renderReports(c){
+  const today = isoToday(); const month = today.slice(0,7);
+  const monthPay = db.payments.filter(p=>p.date && p.date.slice(0,7)===month);
+  const totalMonth = monthPay.reduce((a,b)=>a+(+b.amount||0),0);
+  const monthBookings = db.bookings.filter(b=>b.createdAt && b.createdAt.slice(0,7)===month);
+  const statusCounts = {};
+  db.bookings.forEach(b=>{ statusCounts[b.status] = (statusCounts[b.status]||0)+1; });
+  const costumeCount = {};
+  db.bookings.forEach(b=>{ b.items.forEach(i=>{ const key = i.name+' ('+i.size+')'; costumeCount[key]=(costumeCount[key]||0)+i.qty; }); });
+  const topCostumes = Object.entries(costumeCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  c.innerHTML = `
+    <div class="grid c3">
+      <div class="stat"><div class="num">${fmt(totalMonth)}</div><div class="lbl">รายรับเดือนนี้ (บาท)</div></div>
+      <div class="stat"><div class="num">${monthBookings.length}</div><div class="lbl">บิลเดือนนี้</div></div>
+      <div class="stat"><div class="num">${db.bookings.length}</div><div class="lbl">บิลทั้งหมด</div></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h3>📊 สถานะบิล</h3>
+      ${Object.entries(statusCounts).map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${bookingStatusLabel(k)}</span><b>${v}</b></div>`).join('')}
+    </div>
+    <div class="panel">
+      <h3>🔥 ชุดยอดนิยม 5 อันดับ</h3>
+      ${topCostumes.length?topCostumes.map(([name,qty])=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(name)}</span><b>${qty} ครั้ง</b></div>`).join(''):'<div style="color:var(--muted)">ยังไม่มีข้อมูล</div>'}
+    </div>`;
+}
+
+/* ---------- SETTINGS + CLOUD ---------- */
+function renderSettings(c){
+  const cfg = getCloudCfg();
+  c.innerHTML = `
+    <div class="panel">
+      <h3>☁️ ฐานข้อมูลคลาวด์ฟรี (พร้อมใช้งาน)</h3>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px">
+        เลือกใช้ <b>ออฟไลน์ในเครื่อง</b> หรือเชื่อม <b>Supabase (PostgreSQL ฟรี)</b> / <b>PHP MySQL API ฟรี</b> โดยข้อมูลจะซิงค์อัตโนมัติทุกครั้งที่บันทึก
+      </div>
+      <div class="grid c2">
+        <div class="field"><span>ผู้ให้บริการฐานข้อมูล</span>
+          <select id="clProvider" onchange="cloudProviderChanged()">
+            <option value="off" ${cfg.provider==='off'?'selected':''}>ออฟไลน์ในเครื่อง (IndexedDB)</option>
+            <option value="supabase" ${cfg.provider==='supabase'?'selected':''}>Supabase Cloud (PostgreSQL ฟรี)</option>
+            <option value="php" ${cfg.provider==='php'?'selected':''}>PHP + MySQL (api.php)</option>
+          </select>
+        </div>
+        <div class="field"><span>สถานะปัจจุบัน</span>
+          <div style="border:1px solid var(--line);border-radius:7px;padding:10px;background:#f9fafb;font-size:13px">
+            <span class="cloud-dot ${cfg.provider!=='off'?'on':''}"></span>${cfg.provider==='off'?'ออฟไลน์':'พร้อมเชื่อมต่อ'}
+          </div>
+        </div>
+        <div class="field wide" id="clSupabaseUrlWrap"><span>Supabase Project URL</span>
+          <input id="clSupabaseUrl" placeholder="https://xxxxx.supabase.co" value="${esc(cfg.supabaseUrl||'')}">
+        </div>
+        <div class="field wide" id="clSupabaseKeyWrap"><span>Supabase anon public key</span>
+          <input id="clSupabaseKey" placeholder="eyJhbGciOiJIUzI1NiIs..." value="${esc(cfg.supabaseKey||'')}">
+        </div>
+        <div class="field" id="clSupabaseTableWrap"><span>ตาราง (ค่าเริ่มต้น store_kv)</span>
+          <input id="clSupabaseTable" value="${esc(cfg.supabaseTable||'store_kv')}">
+        </div>
+        <div class="field" id="clSupabaseRowWrap"><span>Row ID</span>
+          <input id="clSupabaseRowId" value="${esc(cfg.supabaseRowId||'maskaor_db')}">
+        </div>
+        <div class="field wide" id="clPhpWrap"><span>URL ของ api.php</span>
+          <input id="clApiUrl" placeholder="https://your-site.infinityfreeapp.com/api.php" value="${esc(cfg.apiUrl||'api.php')}">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn primary" onclick="saveCloudSettings()">💾 บันทึกการตั้งค่าคลาวด์</button>
+        <button class="btn green" onclick="testCloudNow()">🔄 ทดสอบเชื่อมต่อ</button>
+        <button class="btn" onclick="pushCloudNow()">⬆️ อัปโหลดข้อมูลขึ้นคลาวด์</button>
+        <button class="btn" onclick="pullCloudNow()">⬇️ ดึงข้อมูลจากคลาวด์</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>⚙️ ข้อมูลร้าน</h3>
+      <div class="grid c2">
+        <div class="field wide"><span>ชื่อร้าน</span><input id="setName" value="${esc(db.shop.name)}"></div>
+        <div class="field wide"><span>เวลาทำการ</span><input id="setHours" value="${esc(db.shop.hours)}"></div>
+        <div class="field wide"><span>วันหยุด</span><input id="setClosed" value="${esc(db.shop.closed)}"></div>
+        <div class="field"><span>Line / เพจ</span><input id="setLine" value="${esc(db.shop.line)}"></div>
+        <div class="field"><span>เบอร์โทร</span><input id="setPhone" type="tel" inputmode="tel" value="${esc(db.shop.phone)}"></div>
+      </div>
+      <button class="btn primary" style="margin-top:12px" onclick="saveSettings()">บันทึกข้อมูลร้าน</button>
+    </div>
+    <div class="panel">
+      <h3>🔐 ผู้ใช้</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>สิทธิ์</th></tr></thead>
+        <tbody>${db.users.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${esc(u.role)}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <h3>💾 สำรอง / นำเข้า / ล้างข้อมูล</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="exportData()">⬇️ สำรองข้อมูล (JSON)</button>
+        <button class="btn" onclick="document.getElementById('importFile').click()">⬆️ นำเข้าข้อมูล</button>
+        <button class="btn red" onclick="resetAllData()">🗑️ ล้างข้อมูลทั้งหมด</button>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:var(--muted)">ที่เก็บในเครื่อง: <b>${STORAGE.mode}</b></div>
+    </div>`;
+  cloudProviderChanged();
+}
+function cloudProviderChanged(){
+  const p = document.getElementById('clProvider')?.value;
+  const showSb = p === 'supabase';
+  const showPhp = p === 'php';
+  ['clSupabaseUrlWrap','clSupabaseKeyWrap','clSupabaseTableWrap','clSupabaseRowWrap'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.style.display = showSb ? 'flex' : 'none';
+  });
+  const elPhp = document.getElementById('clPhpWrap');
+  if(elPhp) elPhp.style.display = showPhp ? 'flex' : 'none';
+}
+function saveCloudSettings(){
+  const cfg = {
+    provider: document.getElementById('clProvider').value,
+    supabaseUrl: document.getElementById('clSupabaseUrl').value.trim(),
+    supabaseKey: document.getElementById('clSupabaseKey').value.trim(),
+    supabaseTable: document.getElementById('clSupabaseTable').value.trim() || 'store_kv',
+    supabaseRowId: document.getElementById('clSupabaseRowId').value.trim() || 'maskaor_db',
+    apiUrl: document.getElementById('clApiUrl').value.trim() || 'api.php'
+  };
+  setCloudCfg(cfg);
+  updateCloudBadge(cfg.provider !== 'off');
+  toast('บันทึกการตั้งค่าคลาวด์แล้ว');
+}
+async function testCloudNow(){
+  saveCloudSettings();
+  const cfg = getCloudCfg();
+  if(cfg.provider === 'off'){ toast('โหมดออฟไลน์พร้อมใช้งาน'); return; }
+  toast('กำลังทดสอบ...');
+  try{
+    await STORAGE.testCloud(cfg);
+    updateCloudBadge(true);
+    toast('✅ เชื่อมต่อฐานข้อมูลคลาวด์สำเร็จ');
+  }catch(e){
+    updateCloudBadge(false, e.message);
+    alert('เชื่อมต่อไม่สำเร็จ:\n' + e.message);
+  }
+}
+async function pushCloudNow(){
+  saveCloudSettings();
+  const cfg = getCloudCfg();
+  if(cfg.provider === 'off'){ toast('ยังไม่ได้เลือกคลาวด์'); return; }
+  toast('กำลังอัปโหลด...');
+  try{
+    await STORAGE.saveCloud(cfg, db);
+    updateCloudBadge(true);
+    toast('✅ อัปโหลดข้อมูลขึ้นคลาวด์แล้ว');
+  }catch(e){ alert('อัปโหลดไม่สำเร็จ:\n'+e.message); }
+}
+async function pullCloudNow(){
+  saveCloudSettings();
+  const cfg = getCloudCfg();
+  if(cfg.provider === 'off'){ toast('ยังไม่ได้เลือกคลาวด์'); return; }
+  if(!confirm('ดึงข้อมูลจากคลาวด์จะแทนที่ข้อมูลในเครื่อง ต้องการดำเนินการต่อ?')) return;
+  toast('กำลังดึงข้อมูล...');
+  try{
+    const d = await STORAGE.loadCloud(cfg);
+    if(!d){ toast('ไม่พบข้อมูลบนคลาวด์'); return; }
+    db = mergeWithDefaults(d);
+    await STORAGE.saveLocal(db);
+    updateCloudBadge(true);
+    navigate(currentPage);
+    toast('✅ ดึงข้อมูลจากคลาวด์แล้ว');
+  }catch(e){ alert('ดึงข้อมูลไม่สำเร็จ:\n'+e.message); }
+}
+function openCloudSetupFromLogin(){
+  $('#loginScreen').style.display = 'none';
+  $('#app').style.display = 'flex';
+  $('#userLabel').textContent = 'ตั้งค่าคลาวด์';
+  navigate('settings');
+}
+function saveSettings(){
+  db.shop.name = $('#setName').value.trim();
+  db.shop.hours = $('#setHours').value.trim();
+  db.shop.closed = $('#setClosed').value.trim();
+  db.shop.line = $('#setLine').value.trim();
+  db.shop.phone = $('#setPhone').value.trim();
+  saveDB(); toast('บันทึกข้อมูลร้านแล้ว');
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'maskaor-backup-' + isoToday() + '.json';
+  a.click(); toast('สำรองข้อมูลแล้ว');
+}
+function importData(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const d = JSON.parse(reader.result);
+      if(!confirm('นำเข้าข้อมูลจะแทนที่ข้อมูลปัจจุบันทั้งหมด ดำเนินการต่อ?')) return;
+      db = mergeWithDefaults(d);
+      saveDB(); navigate(currentPage); toast('นำเข้าข้อมูลแล้ว');
+    }catch(err){ alert('ไฟล์ไม่ถูกต้อง'); }
+  };
+  reader.readAsText(file);
+}
+function resetAllData(){
+  if(!confirm('ล้างข้อมูลทั้งหมดและคืนค่าเริ่มต้น?')) return;
+  STORAGE.clearAll().then(()=>{
+    db = clone(DEFAULT_DB);
+    saveDB(); navigate('dashboard'); toast('ล้างข้อมูลแล้ว');
+  });
+}
+
+/* ---------- BOOTSTRAP ---------- */
+async function bootstrap(){
+  const mode = await STORAGE.init();
+  console.log('[boot] local storage mode:', mode);
+  const cfg = getCloudCfg();
+  let loaded = null;
+  if(cfg.provider !== 'off'){
+    try{
+      loaded = await STORAGE.loadCloud(cfg);
+      updateCloudBadge(true);
+    }catch(e){
+      console.warn('[boot cloud]', e.message);
+      updateCloudBadge(false, e.message);
+    }
+  }
+  if(!loaded) loaded = await STORAGE.loadLocal();
+  db = loaded ? mergeWithDefaults(loaded) : clone(DEFAULT_DB);
+  if(!loaded) await STORAGE.saveLocal(db);
+  document.getElementById('bootLoader').style.display = 'none';
+  if(!restoreSession()){
+    $('#loginScreen').style.display = 'flex';
+  }
+}
+
+window.addEventListener('error', (e)=>{
+  console.error('[global error]', e.message, e.filename, e.lineno);
+  const ls = document.getElementById('loginScreen');
+  const el = document.getElementById('loginMsg');
+  if(el && ls && ls.style.display !== 'none'){
+    el.textContent = 'Error: ' + (e.message || 'unknown');
+    el.style.display = 'block';
+  }
+});
+document.addEventListener('keydown', (e)=>{
+  if(e.key !== 'Enter') return;
+  const ls = document.getElementById('loginScreen');
+  if(ls && ls.style.display !== 'none'){ e.preventDefault(); doLogin(); }
+});
+document.addEventListener('DOMContentLoaded', bootstrap);
+</script>
+</body>
+</html>
